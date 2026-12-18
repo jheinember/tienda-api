@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tienda-api
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/tienda
+    username: postgres
+    password: 12345678
+  sql:
+    init:
+      mode: always
+
+logging:
+  level:
+    co.com.tienda: DEBUG
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}

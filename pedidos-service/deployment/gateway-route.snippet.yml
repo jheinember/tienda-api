@@ -1,0 +1,5 @@
+# Agrega este bloque dentro de spring.cloud.gateway.routes en tu api-gateway
+- id: pedidos-service
+  uri: lb://PEDIDOS-SERVICE
+  predicates:
+    - Path=/api/pedidos/**

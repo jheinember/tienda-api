@@ -1,0 +1,74 @@
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+    apply plugin: 'io.spring.dependency-management'
+
+    group = project.findProperty('package') ?: 'co.com.pedidos'
+    version = '0.0.1-SNAPSHOT'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of((project.findProperty('javaVersion') ?: '21').toInteger())
+        }
+    }
+
+    tasks.named('compileJava') {
+        dependsOn rootProject.tasks.named('validateStructure')
+    }
+
+    dependencyManagement {
+        imports {
+            mavenBom "org.springframework.boot:spring-boot-dependencies:${rootProject.ext.springBootVersion}"
+            mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        testCompileOnly 'org.projectlombok:lombok'
+        testAnnotationProcessor 'org.projectlombok:lombok'
+
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testImplementation 'io.projectreactor:reactor-test'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+
+    tasks.named('test') {
+        finalizedBy tasks.named('jacocoTestReport')
+    }
+
+    tasks.named('jacocoTestReport') {
+        dependsOn tasks.named('test')
+        reports {
+            xml.required = true
+            html.required = true
+        }
+    }
+}
+
+tasks.register('jacocoMergedReport', JacocoReport) {
+    dependsOn tasks.matching { it.name == 'test' }
+    dependsOn subprojects.collect { it.tasks.named('jacocoTestReport') }
+    additionalSourceDirs.setFrom files(subprojects.collect { it.sourceSets.main.allSource.srcDirs })
+    sourceDirectories.setFrom files(subprojects.collect { it.sourceSets.main.allSource.srcDirs })
+    classDirectories.setFrom files(subprojects.collect { it.sourceSets.main.output })
+    executionData.setFrom files(subprojects.collect { sub ->
+        sub.fileTree(dir: new File(sub.layout.buildDirectory.get().asFile, 'jacoco'), include: '*.exec')
+    })
+    reports {
+        xml.required = true
+        csv.required = false
+        html.required = true
+    }
+}

@@ -1,0 +1,14 @@
+# Agrega este servicio dentro de services: en tu docker-compose.yml principal
+# (ajusta el nombre de la red si en tu compose usas una red dedicada)
+pedidos-service:
+  build: ./pedidos-service
+  container_name: pedidos-service
+  ports:
+    - "8083:8083"
+  environment:
+    EUREKA_URL: http://eureka-server:8761/eureka/
+    TIENDA_API_URL: http://TIENDA-API
+    # Opcional si pruebas en un equipo de 4 GB RAM:
+    # JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx256m"
+  depends_on:
+    - eureka-server

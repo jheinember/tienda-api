@@ -1,0 +1,63 @@
+// Configuración común para todos los módulos (igual idea que el main.gradle del scaffold)
+
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+    apply plugin: 'io.spring.dependency-management'
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    // Conserva los nombres de los parámetros en el bytecode.
+    // Spring lo necesita para resolver @PathVariable Long id sin escribir @PathVariable("id").
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << '-parameters'
+    }
+
+    // Spring Boot BOM: fija versiones compatibles de todas las librerías (JUnit, Mockito, Jackson, Hibernate...)
+    dependencyManagement {
+        imports {
+            mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+        }
+    }
+
+    dependencies {
+        // Reactor (Mono / Flux) en TODOS los módulos, también en el dominio:
+        // en un sistema reactivo los gateways y casos de uso devuelven Mono/Flux.
+        implementation 'io.projectreactor:reactor-core'
+
+        // Lombok disponible para infraestructura (el dominio del ejemplo está escrito en Java puro a propósito)
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        testCompileOnly 'org.projectlombok:lombok'
+        testAnnotationProcessor 'org.projectlombok:lombok'
+
+        // Testing: JUnit 5 + Mockito + AssertJ
+        testImplementation 'io.projectreactor:reactor-test'   // StepVerifier
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testImplementation 'org.mockito:mockito-junit-jupiter'
+        testImplementation 'org.assertj:assertj-core'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    test {
+        useJUnitPlatform()
+        finalizedBy jacocoTestReport
+    }
+
+    jacocoTestReport {
+        dependsOn test
+        reports {
+            xml.required = true
+            html.required = true
+        }
+    }
+}

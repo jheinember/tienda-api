@@ -1,0 +1,24 @@
+rootProject.name = 'tienda-api'
+
+// ---------------------------------------------------------------------------
+// Estructura de módulos al estilo del Scaffold Clean Architecture de Bancolombia (modo REACTIVO).
+// Cada módulo es un subproyecto de Gradle y su carpeta física se declara aquí.
+// ---------------------------------------------------------------------------
+
+// Aplicación (punto de arranque, configuración e inyección de dependencias)
+include ':app-service'
+project(':app-service').projectDir = file('./applications/app-service')
+
+// Dominio (Java puro + Reactor: NO depende de Spring)
+include ':model'
+project(':model').projectDir = file('./domain/model')
+include ':usecase'
+project(':usecase').projectDir = file('./domain/usecase')
+
+// Infraestructura - driven adapters (base de datos reactiva con R2DBC)
+include ':r2dbc-repository'
+project(':r2dbc-repository').projectDir = file('./infrastructure/driven-adapters/r2dbc-repository')
+
+// Infraestructura - entry points (WebFlux)
+include ':reactive-web'
+project(':reactive-web').projectDir = file('./infrastructure/entry-points/reactive-web')

@@ -1,0 +1,36 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: tienda-api-route
+          uri: lb://tienda-api
+          predicates:
+            - Path=/api/productos/**, /api/cotizaciones/**, /api/descuentos/**
+        # Ruta lista por si luego separas el servicio de auth en Eureka
+        - id: auth-service-route
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}
+
+jwt:
+  # Mínimo 32 caracteres (256 bits) para HS256. Debe ser la misma que use quien genera el token.
+  secret: clave-super-secreta-de-minimo-32-caracteres-123456
