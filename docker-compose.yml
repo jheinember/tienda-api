@@ -22,6 +22,8 @@ services:
     container_name: eureka-server
     ports:
       - "8761:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx140m"
     mem_limit: 384m
 
   auth-service:
@@ -34,6 +36,7 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: "12345678"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
     depends_on:
       postgres-tienda:
         condition: service_healthy
@@ -51,6 +54,7 @@ services:
       SPRING_R2DBC_USERNAME: postgres
       SPRING_R2DBC_PASSWORD: "12345678"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
     depends_on:
       postgres-tienda:
         condition: service_healthy
@@ -65,8 +69,30 @@ services:
       - "8090:8090"
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
     depends_on:
       - eureka-server
+    mem_limit: 384m
+
+  pedidos-service:
+    build:
+      context: ./pedidos-service
+      dockerfile: deployment/Dockerfile
+    container_name: pedidos-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_R2DBC_URL: r2dbc:postgresql://postgres-tienda:5432/pedidos
+      SPRING_R2DBC_USERNAME: postgres
+      SPRING_R2DBC_PASSWORD: "12345678"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
+      SPRING_APPLICATION_JSON: '{"logging":{"level":{"org.springframework.cloud.loadbalancer":"DEBUG","reactor.netty.http.client":"DEBUG"}}}'
+    depends_on:
+      postgres-tienda:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
     mem_limit: 384m
 
 volumes:
