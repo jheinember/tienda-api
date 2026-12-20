@@ -24,7 +24,12 @@ public class ListarProductosUseCase {
         }
 
         return productoRepository.listarActivos()
-                .filter(producto -> categoria == null || producto.getCategoria() == categoria)
-                .filter(producto -> precioMax == null || producto.getPrecio().compareTo(precioMax) <= 0);
+                .filter(producto -> coincideFiltros(producto, categoria, precioMax));
+    }
+
+    private boolean coincideFiltros(Producto producto, Categoria categoria, BigDecimal precioMax) {
+        boolean mismaCategoria = (categoria == null || producto.getCategoria() == categoria);
+        boolean dentroDePrecio = (precioMax == null || producto.getPrecio().compareTo(precioMax) <= 0);
+        return mismaCategoria && dentroDePrecio;
     }
 }

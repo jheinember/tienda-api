@@ -1,25 +1,17 @@
 package co.com.tienda.api.dto.output;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class ErrorResponse {
-
-    private String message;
-    private int code;
-    private LocalDateTime timestamp;
+public record ErrorResponse(
+        String message,
+        int code,
+        LocalDateTime timestamp
+) {
 
     private ErrorResponse(String message, int code) {
-        this.message = message;
-        this.code = code;
-        this.timestamp = LocalDateTime.now();
+        this(message, code, LocalDateTime.now());
     }
 
     public static ErrorResponse badRequest(String message) {
@@ -28,6 +20,10 @@ public class ErrorResponse {
 
     public static ErrorResponse notFound(String message) {
         return new ErrorResponse(message, HttpStatus.NOT_FOUND.value());
+    }
+
+    public static ErrorResponse conflict(String message) {
+        return new ErrorResponse(message, HttpStatus.CONFLICT.value());
     }
 
     public static ErrorResponse internalServerError(String message) {

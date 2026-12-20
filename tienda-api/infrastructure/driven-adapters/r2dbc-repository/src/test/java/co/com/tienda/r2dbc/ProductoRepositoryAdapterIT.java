@@ -1,8 +1,9 @@
-package co.com.tienda.r2dbc.producto;
+package co.com.tienda.r2dbc;
 
-
+import co.com.tienda.model.exceptions.producto.ProductoDuplicadoException;
 import co.com.tienda.model.producto.Categoria;
 import co.com.tienda.model.producto.Producto;
+import co.com.tienda.r2dbc.mapper.ProductoDataMapperImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
 
+import static co.com.tienda.model.constants.BusinessErrorMessage.PRODUCTO_DUPLICADO;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Testcontainers
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProductoRepositoryAdapterIT {
 
     @EnableAutoConfiguration
-    @Import({ProductoRepositoryAdapter.class, co.com.tienda.r2dbc.producto.mapper.ProductoDataMapperImpl.class})
+    @Import({ProductoRepositoryAdapter.class, ProductoDataMapperImpl.class})
     static class TestConfig {
     }
 
@@ -67,6 +69,8 @@ class ProductoRepositoryAdapterIT {
                     stock     INT            NOT NULL,
                     activo    BOOLEAN        NOT NULL
                 );
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_productos_nombre_unico
+                    ON productos (LOWER(nombre));
                 TRUNCATE TABLE productos RESTART IDENTITY;
                 """)
                 .fetch()
@@ -109,5 +113,35 @@ class ProductoRepositoryAdapterIT {
 
         StepVerifier.create(adapter.listarActivos())
                 .verifyComplete();
+    }
+
+    @Test
+    void deberiaDetectarNombreExistenteIgnorandoMayusculas() {
+        Producto nuevo = Producto.crear("Laptop Gamer", Categoria.ELECTRONICA, new BigDecimal("1500.00"), 5);
+
+        StepVerifier.create(
+                        adapter.guardar(nuevo)
+                                .then(adapter.existePorNombre("laptop gamer"))
+                )
+                .expectNext(true)
+                .verifyComplete();
+
+        StepVerifier.create(adapter.existePorNombre("Tablet"))
+                .expectNext(false)
+                .verifyComplete();
+    }
+
+    @Test
+    void deberiaLanzarProductoDuplicadoExceptionCuandoNombreYaExisteEnPostgres() {
+        Producto primero = Producto.crear("Teclado Mecánico", Categoria.ELECTRONICA, new BigDecimal("150.00"), 8);
+        Producto duplicado = Producto.crear("teclado mecánico", Categoria.ELECTRONICA, new BigDecimal("180.00"), 4);
+
+        StepVerifier.create(
+                        adapter.guardar(primero)
+                                .then(adapter.guardar(duplicado))
+                )
+                .expectErrorMatches(ex -> ex instanceof ProductoDuplicadoException
+                        && PRODUCTO_DUPLICADO.equals(ex.getMessage()))
+                .verify();
     }
 }

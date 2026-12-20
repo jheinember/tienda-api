@@ -1,4 +1,4 @@
-package co.com.tienda.r2dbc.producto.notification;
+package co.com.tienda.r2dbc.notification;
 
 import co.com.tienda.model.notificacion.gateways.NotificacionGateway;
 import co.com.tienda.model.producto.Producto;

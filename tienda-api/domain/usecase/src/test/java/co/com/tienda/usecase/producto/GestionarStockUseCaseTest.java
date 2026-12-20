@@ -46,6 +46,19 @@ class GestionarStockUseCaseTest {
     }
 
     @Test
+    void deberiaDescontarStockSinNotificarSiQuedaSobreUmbral() {
+        Producto producto = new Producto(1L, "Auriculares", Categoria.ELECTRONICA, new BigDecimal("50.00"), 10, true);
+        when(productoRepository.buscarPorId(1L)).thenReturn(Mono.just(producto));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(inv -> Mono.just(inv.getArgument(0)));
+
+        StepVerifier.create(gestionarStockUseCase.descontar(1L, 3))
+                .expectNextMatches(p -> p.getStock() == 7)
+                .verifyComplete();
+
+        verifyNoInteractions(notificacionGateway);
+    }
+
+    @Test
     void deberiaLanzarStockInsuficienteExceptionCuandoNoAlcanza() {
         Producto producto = new Producto(1L, "Auriculares", Categoria.ELECTRONICA, new BigDecimal("50.00"), 2, true);
         when(productoRepository.buscarPorId(1L)).thenReturn(Mono.just(producto));
@@ -54,6 +67,33 @@ class GestionarStockUseCaseTest {
                 .expectError(StockInsuficienteException.class)
                 .verify();
 
+        verify(productoRepository, never()).guardar(any(Producto.class));
+        verifyNoInteractions(notificacionGateway);
+    }
+
+    @Test
+    void deberiaLanzarProductoNotFoundExceptionAlDescontarSiNoExiste() {
+        when(productoRepository.buscarPorId(99L)).thenReturn(Mono.empty());
+
+        StepVerifier.create(gestionarStockUseCase.descontar(99L, 3))
+                .expectError(ProductoNotFoundException.class)
+                .verify();
+
+        verify(productoRepository, never()).guardar(any(Producto.class));
+        verifyNoInteractions(notificacionGateway);
+    }
+
+    @Test
+    void deberiaReponerStockExitosamente() {
+        Producto producto = new Producto(1L, "Auriculares", Categoria.ELECTRONICA, new BigDecimal("50.00"), 5, true);
+        when(productoRepository.buscarPorId(1L)).thenReturn(Mono.just(producto));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(inv -> Mono.just(inv.getArgument(0)));
+
+        StepVerifier.create(gestionarStockUseCase.reponer(1L, 10))
+                .expectNextMatches(p -> p.getStock() == 15)
+                .verifyComplete();
+
+        verify(productoRepository).guardar(producto);
         verifyNoInteractions(notificacionGateway);
     }
 
@@ -64,5 +104,8 @@ class GestionarStockUseCaseTest {
         StepVerifier.create(gestionarStockUseCase.reponer(99L, 10))
                 .expectError(ProductoNotFoundException.class)
                 .verify();
+
+        verify(productoRepository, never()).guardar(any(Producto.class));
+        verifyNoInteractions(notificacionGateway);
     }
 }

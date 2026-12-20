@@ -18,7 +18,7 @@ public class DefaultResponseHelper {
     private final ObjectMapper objectMapper;
 
     public Mono<Void> writeJsonResponse(ServerHttpResponse serverHttpResponse, ErrorResponse errorResponse) {
-        serverHttpResponse.setStatusCode(HttpStatus.valueOf(errorResponse.getCode()));
+        serverHttpResponse.setStatusCode(HttpStatus.valueOf(errorResponse.code()));
         serverHttpResponse.getHeaders().setContentType(MediaType.APPLICATION_JSON);
         try {
             byte[] json = objectMapper.writeValueAsBytes(errorResponse);

@@ -14,6 +14,7 @@ import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,5 +43,14 @@ class ObtenerProductoUseCaseTest {
         StepVerifier.create(obtenerProductoUseCase.ejecutar(99L))
                 .expectError(ProductoNotFoundException.class)
                 .verify();
+    }
+
+    @Test
+    void deberiaLanzarProductoNotFoundExceptionSiIdEsNulo() {
+        StepVerifier.create(obtenerProductoUseCase.ejecutar(null))
+                .expectError(ProductoNotFoundException.class)
+                .verify();
+
+        verifyNoInteractions(productoRepository);
     }
 }

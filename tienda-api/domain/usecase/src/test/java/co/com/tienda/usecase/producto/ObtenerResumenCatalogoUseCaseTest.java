@@ -38,4 +38,16 @@ class ObtenerResumenCatalogoUseCaseTest {
                         && res.productosPorCategoria().get(Categoria.HOGAR) == 1L)
                 .verifyComplete();
     }
+
+    @Test
+    void deberiaRetornarResumenVacioCuandoNoHayProductos() {
+        when(productoRepository.listarActivos()).thenReturn(Flux.empty());
+
+        StepVerifier.create(obtenerResumenCatalogoUseCase.obtener())
+                .expectNextMatches(res -> res.totalProductosActivos() == 0
+                        && res.totalUnidadesEnStock() == 0
+                        && res.valorTotalInventario().compareTo(BigDecimal.ZERO) == 0
+                        && res.productosPorCategoria().isEmpty())
+                .verifyComplete();
+    }
 }

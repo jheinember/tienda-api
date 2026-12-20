@@ -37,6 +37,16 @@ class CotizarProductoUseCaseTest {
     }
 
     @Test
+    void deberiaUsarNingunoCuandoTipoDescuentoEsNulo() {
+        Producto producto = new Producto(1L, "Tablet", Categoria.ELECTRONICA, new BigDecimal("200.00"), 8, true);
+        when(productoRepository.buscarPorId(1L)).thenReturn(Mono.just(producto));
+
+        StepVerifier.create(cotizarProductoUseCase.ejecutar(1L, null))
+                .expectNextMatches(cot -> cot.precioFinal().compareTo(new BigDecimal("200.00")) == 0)
+                .verifyComplete();
+    }
+
+    @Test
     void deberiaFallarSiProductoNoExiste() {
         when(productoRepository.buscarPorId(1L)).thenReturn(Mono.empty());
 

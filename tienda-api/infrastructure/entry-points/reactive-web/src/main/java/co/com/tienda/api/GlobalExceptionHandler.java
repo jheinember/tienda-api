@@ -3,6 +3,7 @@ package co.com.tienda.api;
 import co.com.tienda.api.dto.output.ErrorResponse;
 import co.com.tienda.api.helpers.DefaultResponseHelper;
 import co.com.tienda.model.exceptions.BusinessException;
+import co.com.tienda.model.exceptions.ConflictException;
 import co.com.tienda.model.exceptions.NotFoundException;
 import co.com.tienda.model.exceptions.TechnicalException;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,9 @@ public class GlobalExceptionHandler implements WebExceptionHandler {
 
         handlers.put(NoResourceFoundException.class, (ex, exchange) ->
                 ErrorResponse.notFound(NOT_FOUND));
+
+        handlers.put(ConflictException.class, (ex, exchange) ->
+                ErrorResponse.conflict(ex.getMessage()));
 
         handlers.put(TechnicalException.class, (ex, exchange) -> {
             log.error("Technical exception: {}", ex.getMessage(), ex);

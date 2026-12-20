@@ -16,8 +16,7 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EliminarProductoUseCaseTest {
@@ -48,5 +47,7 @@ class EliminarProductoUseCaseTest {
         StepVerifier.create(eliminarProductoUseCase.ejecutar(1L))
                 .expectError(ProductoNotFoundException.class)
                 .verify();
+
+        verify(productoRepository, never()).guardar(any(Producto.class));
     }
 }

@@ -1,7 +1,9 @@
-package co.com.tienda.r2dbc.producto;
+package co.com.tienda.r2dbc;
 
+import co.com.tienda.r2dbc.entity.ProductoData;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Repositorio de Spring Data R2DBC. Spring genera la implementación a partir del
@@ -13,4 +15,6 @@ import reactor.core.publisher.Flux;
 public interface ProductoReactiveRepository extends ReactiveCrudRepository<ProductoData, Long> {
 
     Flux<ProductoData> findByActivoTrue();
+
+    Mono<Boolean> existsByNombreIgnoreCase(String nombre);
 }

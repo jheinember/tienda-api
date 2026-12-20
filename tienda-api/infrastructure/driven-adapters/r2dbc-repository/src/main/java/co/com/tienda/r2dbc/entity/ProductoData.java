@@ -1,22 +1,11 @@
-package co.com.tienda.r2dbc.producto;
+package co.com.tienda.r2dbc.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.math.BigDecimal;
 
-/**
- * Fila de la tabla "productos" para Spring Data R2DBC. NO es la entidad de dominio.
- *
- * 📌 ENTREVISTA - ¿Por qué hay dos clases Producto?
- *    co.com.tienda.model.producto.Producto -> reglas de negocio, Java puro.
- *    ProductoData                           -> cómo se guarda en la BD.
- *
- * 📌 ENTREVISTA - JPA/Hibernate vs R2DBC:
- *    JPA (ORM completo) es BLOQUEANTE: usa JDBC y el hilo espera a la BD.
- *    R2DBC es REACTIVO y más simple: no hay @Entity, ni @OneToMany, ni lazy loading,
- *    ni creación automática de tablas. Las tablas se crean con schema.sql (o Flyway).
- */
+
 @Table("productos")
 public class ProductoData {
 

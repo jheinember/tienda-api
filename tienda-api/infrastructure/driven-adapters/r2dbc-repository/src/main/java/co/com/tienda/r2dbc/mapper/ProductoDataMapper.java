@@ -1,8 +1,8 @@
-package co.com.tienda.r2dbc.producto.mapper;
+package co.com.tienda.r2dbc.mapper;
 
 import co.com.tienda.model.producto.Categoria;
 import co.com.tienda.model.producto.Producto;
-import co.com.tienda.r2dbc.producto.ProductoData;
+import co.com.tienda.r2dbc.entity.ProductoData;
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

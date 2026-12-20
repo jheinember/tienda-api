@@ -38,8 +38,28 @@ class ListarProductosUseCaseTest {
     }
 
     @Test
-    void deberiaFallarConInvalidProductoExceptionSiPrecioMaxEsCeroONegativo() {
+    void deberiaListarTodosLosActivosSinFiltros() {
+        Producto p1 = new Producto(1L, "Silla", Categoria.HOGAR, new BigDecimal("120.00"), 5, true);
+        Producto p2 = new Producto(2L, "Teclado", Categoria.ELECTRONICA, new BigDecimal("80.00"), 10, true);
+        when(productoRepository.listarActivos()).thenReturn(Flux.just(p1, p2));
+
+        StepVerifier.create(listarProductosUseCase.listar(null, null))
+                .expectNext(p1, p2)
+                .verifyComplete();
+    }
+
+    @Test
+    void deberiaFallarConInvalidProductoExceptionSiPrecioMaxEsCero() {
         StepVerifier.create(listarProductosUseCase.listar(null, BigDecimal.ZERO))
+                .expectError(InvalidProductoException.class)
+                .verify();
+
+        verifyNoInteractions(productoRepository);
+    }
+
+    @Test
+    void deberiaFallarConInvalidProductoExceptionSiPrecioMaxEsNegativo() {
+        StepVerifier.create(listarProductosUseCase.listar(null, new BigDecimal("-10.00")))
                 .expectError(InvalidProductoException.class)
                 .verify();
 

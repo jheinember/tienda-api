@@ -16,7 +16,8 @@ public class ObtenerProductoUseCase {
     }
 
     public Mono<Producto> ejecutar(Long id) {
-        return productoRepository.buscarPorId(id)
+        return Mono.justOrEmpty(id)
+                .flatMap(productoRepository::buscarPorId)
                 .switchIfEmpty(Mono.error(() -> new ProductoNotFoundException(PRODUCTO_NO_ENCONTRADO + " (ID: " + id + ")")));
     }
 }
