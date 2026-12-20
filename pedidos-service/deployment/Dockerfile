@@ -4,5 +4,5 @@ WORKDIR /app
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
 COPY applications/app-service/build/libs/pedidos-service.jar app.jar
-EXPOSE 8083
+EXPOSE 8082
 ENTRYPOINT ["java", "-jar", "app.jar"]

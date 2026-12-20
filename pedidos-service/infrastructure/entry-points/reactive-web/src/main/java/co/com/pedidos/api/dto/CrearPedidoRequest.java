@@ -1,13 +1,19 @@
 package co.com.pedidos.api.dto;
 
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 
-import java.math.BigDecimal;
+import java.util.List;
 
 public record CrearPedidoRequest(
-        @NotNull Long productoId,
-        @NotNull @Min(1) Integer cantidad,
-        @NotNull BigDecimal precioEsperado
+        @NotBlank(message = "El email del cliente es obligatorio")
+        @Email(message = "El email del cliente no tiene un formato válido")
+        String clienteEmail,
+
+        @NotEmpty(message = "El pedido debe incluir al menos un item")
+        @Valid
+        List<ItemPedidoRequest> items
 ) {
 }

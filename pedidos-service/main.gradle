@@ -18,6 +18,11 @@ subprojects {
         }
     }
 
+    // Spring lo necesita para resolver @PathVariable y @RequestParam sin escribir el nombre explícito.
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << '-parameters'
+    }
+
     tasks.named('compileJava') {
         dependsOn rootProject.tasks.named('validateStructure')
     }

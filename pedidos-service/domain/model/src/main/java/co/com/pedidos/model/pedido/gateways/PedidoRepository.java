@@ -5,10 +5,9 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface PedidoRepository {
-
     Mono<Pedido> guardar(Pedido pedido);
-
-    Mono<Pedido> buscarPorId(String pedidoId);
-
+    Mono<Pedido> buscarPorId(Long id);
     Flux<Pedido> listarTodos();
+    Flux<Pedido> listarPorCliente(String clienteEmail);
+    Mono<Pedido> actualizarEstado(Pedido pedido);
 }

@@ -1,26 +1,32 @@
 server:
-  port: 8083
+  port: 8082
 
 spring:
   application:
     name: pedidos-service
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/pedidos
+    username: postgres
+    password: 12345678
+  sql:
+    init:
+      mode: always
 
-adapter:
-  restconsumer:
-    url: ${TIENDA_API_URL:http://TIENDA-API}
+logging:
+  level:
+    co.com.pedidos: DEBUG
 
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
   instance:
     prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      show-details: always
+app:
+  clients:
+    tienda-api:
+      base-url: http://TIENDA-API
