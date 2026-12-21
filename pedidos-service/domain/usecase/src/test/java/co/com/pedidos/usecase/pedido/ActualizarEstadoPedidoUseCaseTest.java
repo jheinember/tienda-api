@@ -5,9 +5,10 @@ import co.com.pedidos.model.exceptions.pedido.InvalidPedidoException;
 import co.com.pedidos.model.exceptions.pedido.PedidoNotFoundException;
 import co.com.pedidos.model.pedido.EstadoPedido;
 import co.com.pedidos.model.pedido.Pedido;
+import co.com.pedidos.model.pedido.PedidoCanceladoEvent;
 import co.com.pedidos.model.pedido.PedidoItem;
+import co.com.pedidos.model.pedido.gateways.PedidoEventPublisher;
 import co.com.pedidos.model.pedido.gateways.PedidoRepository;
-import co.com.pedidos.model.pedido.gateways.ProductoGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
@@ -19,29 +20,29 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ActualizarEstadoPedidoUseCaseTest {
 
     private PedidoRepository pedidoRepository;
-    private ProductoGateway productoGateway;
+    private PedidoEventPublisher eventPublisher;
     private ActualizarEstadoPedidoUseCase useCase;
 
     @BeforeEach
     void setUp() {
         pedidoRepository = mock(PedidoRepository.class);
-        productoGateway = mock(ProductoGateway.class);
-        useCase = new ActualizarEstadoPedidoUseCase(pedidoRepository, productoGateway);
+        eventPublisher = mock(PedidoEventPublisher.class);
+        when(eventPublisher.publicarCancelacion(any(PedidoCanceladoEvent.class))).thenReturn(Mono.empty());
+        useCase = new ActualizarEstadoPedidoUseCase(pedidoRepository, eventPublisher);
     }
 
     @Test
-    void actualizaEstadoSinReponerStockCuandoNoEsCancelado() {
+    void actualizaEstadoSinPublicarEventoCuandoNoEsCancelado() {
         PedidoItem item = PedidoItem.reconstruir(10L, 1L, 100L, "Teclado", new BigDecimal("50.00"), 2, new BigDecimal("100.00"));
         Pedido pendiente = construirPedido(1L, EstadoPedido.PENDIENTE, List.of(item));
 
@@ -58,11 +59,11 @@ class ActualizarEstadoPedidoUseCaseTest {
                 .verifyComplete();
 
         verify(pedidoRepository).actualizarEstado(argThat(p -> p.getEstado() == EstadoPedido.CONFIRMADO));
-        verify(productoGateway, never()).reponerStock(anyLong(), anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
-    void reponeStockDeTodosLosItemsAlCancelarPedido() {
+    void publicaEventoCancelacionConTodosLosItemsAlCancelarPedido() {
         PedidoItem item1 = PedidoItem.reconstruir(10L, 1L, 100L, "Teclado", new BigDecimal("50.00"), 2, new BigDecimal("100.00"));
         PedidoItem item2 = PedidoItem.reconstruir(11L, 1L, 200L, "Mouse", new BigDecimal("25.00"), 3, new BigDecimal("75.00"));
         Pedido confirmado = construirPedido(1L, EstadoPedido.CONFIRMADO, List.of(item1, item2));
@@ -70,34 +71,38 @@ class ActualizarEstadoPedidoUseCaseTest {
         when(pedidoRepository.buscarPorId(1L)).thenReturn(Mono.just(confirmado));
         when(pedidoRepository.actualizarEstado(any(Pedido.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
-        when(productoGateway.reponerStock(100L, 2)).thenReturn(Mono.empty());
-        when(productoGateway.reponerStock(200L, 3)).thenReturn(Mono.empty());
 
         StepVerifier.create(useCase.ejecutar(1L, EstadoPedido.CANCELADO))
                 .assertNext(actualizado -> assertEquals(EstadoPedido.CANCELADO, actualizado.getEstado()))
                 .verifyComplete();
 
         verify(pedidoRepository).actualizarEstado(argThat(p -> p.getEstado() == EstadoPedido.CANCELADO));
-        verify(productoGateway).reponerStock(100L, 2);
-        verify(productoGateway).reponerStock(200L, 3);
+        verify(eventPublisher).publicarCancelacion(argThat(evento ->
+                evento.pedidoId().equals(1L)
+                        && evento.items().size() == 2
+                        && evento.items().get(0).productoId().equals(100L)
+                        && evento.items().get(0).cantidad().equals(2)
+                        && evento.items().get(1).productoId().equals(200L)
+                        && evento.items().get(1).cantidad().equals(3)
+        ));
     }
 
     @Test
-    void conservaEstadoCanceladoAunqueFalleReposicionDeStock() {
+    void propagaErrorSiFallaPublicacionEnKafka() {
         PedidoItem item = PedidoItem.reconstruir(10L, 1L, 100L, "Teclado", new BigDecimal("50.00"), 2, new BigDecimal("100.00"));
         Pedido pendiente = construirPedido(1L, EstadoPedido.PENDIENTE, List.of(item));
 
         when(pedidoRepository.buscarPorId(1L)).thenReturn(Mono.just(pendiente));
         when(pedidoRepository.actualizarEstado(any(Pedido.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
-        when(productoGateway.reponerStock(100L, 2))
-                .thenReturn(Mono.error(new RuntimeException("tienda-api no disponible")));
+        when(eventPublisher.publicarCancelacion(any(PedidoCanceladoEvent.class)))
+                .thenReturn(Mono.error(new RuntimeException("Kafka no disponible")));
 
         StepVerifier.create(useCase.ejecutar(1L, EstadoPedido.CANCELADO))
-                .assertNext(actualizado -> assertEquals(EstadoPedido.CANCELADO, actualizado.getEstado()))
-                .verifyComplete();
+                .expectError(RuntimeException.class)
+                .verify();
 
-        verify(productoGateway).reponerStock(100L, 2);
+        verify(eventPublisher).publicarCancelacion(any(PedidoCanceladoEvent.class));
     }
 
     @Test
@@ -110,7 +115,7 @@ class ActualizarEstadoPedidoUseCaseTest {
                 .verify();
 
         verify(pedidoRepository, never()).actualizarEstado(any(Pedido.class));
-        verify(productoGateway, never()).reponerStock(anyLong(), anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -125,7 +130,7 @@ class ActualizarEstadoPedidoUseCaseTest {
                 .verify();
 
         verify(pedidoRepository, never()).actualizarEstado(any(Pedido.class));
-        verify(productoGateway, never()).reponerStock(anyLong(), anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -140,7 +145,7 @@ class ActualizarEstadoPedidoUseCaseTest {
                 .verify();
 
         verify(pedidoRepository, never()).actualizarEstado(any(Pedido.class));
-        verify(productoGateway, never()).reponerStock(anyLong(), anyInt());
+        verifyNoInteractions(eventPublisher);
     }
 
     private Pedido construirPedido(Long id, EstadoPedido estado, List<PedidoItem> items) {

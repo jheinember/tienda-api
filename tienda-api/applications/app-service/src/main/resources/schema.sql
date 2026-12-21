@@ -9,3 +9,8 @@ CREATE TABLE IF NOT EXISTS productos (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_productos_nombre_unico
     ON productos (LOWER(nombre));
+
+CREATE TABLE IF NOT EXISTS eventos_procesados (
+                                                  event_id VARCHAR(64) PRIMARY KEY,
+    procesado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );

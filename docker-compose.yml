@@ -54,11 +54,16 @@ services:
       SPRING_R2DBC_USERNAME: postgres
       SPRING_R2DBC_PASSWORD: "12345678"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: tienda-api-group
+      SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET: earliest
       JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
     depends_on:
       postgres-tienda:
         condition: service_healthy
       eureka-server:
+        condition: service_started
+      kafka:
         condition: service_started
     mem_limit: 384m
 
@@ -86,13 +91,40 @@ services:
       SPRING_R2DBC_USERNAME: postgres
       SPRING_R2DBC_PASSWORD: "12345678"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Xmx160m"
-      SPRING_APPLICATION_JSON: '{"logging":{"level":{"org.springframework.cloud.loadbalancer":"DEBUG","reactor.netty.http.client":"DEBUG"}}}'
+      SPRING_APPLICATION_JSON: '{"logging":{"level":{"org.springframework.cloud.loadbalancer":"DEBUG","reactor.netty.http.client":"DEBUG"}},"resilience4j":{"timelimiter":{"instances":{"tiendaApi":{"timeoutDuration":"30s"}}},"circuitbreaker":{"instances":{"tiendaApi":{"waitDurationInOpenState":"10s"}}}}}'
     depends_on:
       postgres-tienda:
         condition: service_healthy
       eureka-server:
         condition: service_started
+      kafka:
+        condition: service_started
+    mem_limit: 384m
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: kafka
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://localhost:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx160m -Xms64m"
+      KAFKA_LOG_CLEANER_ENABLE: "false"
+      KAFKA_LOG_CLEANER_DEDUPE_BUFFER_SIZE: 2097152
+      KAFKA_LOG_CLEANER_THREADS: 1
     mem_limit: 384m
 
 volumes:

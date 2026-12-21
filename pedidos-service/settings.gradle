@@ -25,3 +25,5 @@ include ':rest-consumer'
 project(':rest-consumer').projectDir = file('./infrastructure/driven-adapters/rest-consumer')
 include ':r2dbc-repository'
 project(':r2dbc-repository').projectDir = file('./infrastructure/driven-adapters/r2dbc-repository')
+include ':kafka-producer'
+project(':kafka-producer').projectDir = file('./infrastructure/driven-adapters/kafka-producer')

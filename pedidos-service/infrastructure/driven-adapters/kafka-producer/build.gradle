@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(':model')
+
+    implementation 'org.slf4j:slf4j-api'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'io.projectreactor:reactor-core'
+    implementation 'org.springframework:spring-context'
+    implementation 'org.springframework:spring-tx'
+}

@@ -52,9 +52,9 @@ class GlobalExceptionHandlerTest {
 
         ErrorResponse response = manejarError(ex);
 
-        assertEquals(HttpStatus.BAD_REQUEST.value(), response.code());
-        assertEquals("nombre: es obligatorio, precio: debe ser mayor a 0", response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.BAD_REQUEST.value(), response.getCode());
+        assertEquals("nombre: es obligatorio, precio: debe ser mayor a 0", response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
@@ -63,81 +63,81 @@ class GlobalExceptionHandlerTest {
 
         ErrorResponse response = manejarError(ex);
 
-        assertEquals(HttpStatus.BAD_REQUEST.value(), response.code());
-        assertEquals(BAD_REQUEST, response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.BAD_REQUEST.value(), response.getCode());
+        assertEquals(BAD_REQUEST, response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar400ParaServerWebInputException() {
         ErrorResponse response = manejarError(new ServerWebInputException("Cuerpo JSON inválido"));
 
-        assertEquals(HttpStatus.BAD_REQUEST.value(), response.code());
-        assertEquals(BAD_REQUEST, response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.BAD_REQUEST.value(), response.getCode());
+        assertEquals(BAD_REQUEST, response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar404ParaNoResourceFoundException() {
         ErrorResponse response = manejarError(new NoResourceFoundException("/api/inexistente"));
 
-        assertEquals(HttpStatus.NOT_FOUND.value(), response.code());
-        assertEquals(NOT_FOUND, response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.NOT_FOUND.value(), response.getCode());
+        assertEquals(NOT_FOUND, response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar409ParaProductoDuplicadoException() {
         ErrorResponse response = manejarError(new ProductoDuplicadoException("Ya existe un producto con ese nombre"));
 
-        assertEquals(HttpStatus.CONFLICT.value(), response.code());
-        assertEquals("Ya existe un producto con ese nombre", response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.CONFLICT.value(), response.getCode());
+        assertEquals("Ya existe un producto con ese nombre", response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar409ParaConflictException() {
         ErrorResponse response = manejarError(new ConflictException("Conflicto de estado"));
 
-        assertEquals(HttpStatus.CONFLICT.value(), response.code());
-        assertEquals("Conflicto de estado", response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.CONFLICT.value(), response.getCode());
+        assertEquals("Conflicto de estado", response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar400ParaBusinessException() {
         ErrorResponse response = manejarError(new BusinessException("Dato inválido"));
 
-        assertEquals(HttpStatus.BAD_REQUEST.value(), response.code());
-        assertEquals("Dato inválido", response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.BAD_REQUEST.value(), response.getCode());
+        assertEquals("Dato inválido", response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar404ParaNotFoundException() {
         ErrorResponse response = manejarError(new NotFoundException("Producto no encontrado"));
 
-        assertEquals(HttpStatus.NOT_FOUND.value(), response.code());
-        assertEquals("Producto no encontrado", response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.NOT_FOUND.value(), response.getCode());
+        assertEquals("Producto no encontrado", response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar500GenericoParaTechnicalException() {
         ErrorResponse response = manejarError(new TechnicalException("Fallo interno en BD"));
 
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), response.code());
-        assertEquals(GENERIC_ERROR, response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), response.getCode());
+        assertEquals(GENERIC_ERROR, response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     @Test
     void deberiaRetornar500GenericoParaExcepcionNoControlada() {
         ErrorResponse response = manejarError(new RuntimeException("Error inesperado"));
 
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), response.code());
-        assertEquals(GENERIC_ERROR, response.message());
-        assertNotNull(response.timestamp());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), response.getCode());
+        assertEquals(GENERIC_ERROR, response.getMessage());
+        assertNotNull(response.getTimestamp());
     }
 
     private ErrorResponse manejarError(Throwable ex) {
